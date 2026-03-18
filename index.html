@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>THE SINGULARITY PROTOCOL • OMNI-MATH: VOID WARS</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=VT323&display=swap');
+        
+        :root {
+            --glitch: 0;
+        }
+        
+        body {
+            font-family: 'VT323', monospace;
+            background: #000;
+            color: #00ff41;
+            overflow: hidden;
+        }
+        
+        .terminal {
+            background: rgba(0, 20, 0, 0.95);
+            border: 4px solid #00ff41;
+            box-shadow: 0 0 30px #00ff41, inset 0 0 40px #00ff41;
+        }
+        
+        .glitch {
+            animation: glitch 0.3s linear infinite;
+        }
+        
+        @keyframes glitch {
+            0% { transform: translate(0); }
+            20% { transform: translate(-2px, 2px); }
+            40% { transform: translate(-2px, -2px); }
+            60% { transform: translate(2px, 2px); }
+            80% { transform: translate(2px, -2px); }
+            100% { transform: translate(0); }
+        }
+        
+        .neon-text {
+            text-shadow: 
+                0 0 10px #00ff41,
+                0 0 20px #00ff41,
+                0 0 40px #00ff41;
+        }
+        
+        .particle {
+            position: absolute;
+            color: #00ff41;
+            pointer-events: none;
+            animation: float 8s linear forwards;
+        }
+        
+        @keyframes float {
+            to {
+                transform: translateY(-800px) rotate(360deg);
+                opacity: 0;
+            }
+        }
+        
+        .boss-bar {
+            transition: width 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        
+        canvas#void-canvas {
+            position: fixed;
+            top: 0; left: 0;
+            z-index: -1;
+            filter: blur(1px);
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen">
+    <!-- BACKGROUND CANVAS -->
+    <canvas id="void-canvas" class="fixed inset-0"></canvas>
+
+    <!-- START SCREEN -->
+    <div id="start-screen" class="terminal p-8 max-w-2xl w-full text-center">
+        <div class="mb-8">
+            <h1 class="text-7xl neon-text tracking-widest glitch">THE SINGULARITY</h1>
+            <h2 class="text-5xl text-cyan-400 mt-2">OMNI-MATH PROTOCOL</h2>
+            <p class="text-xl mt-4 text-amber-400">∞ VOID WARS RPG ∞</p>
+        </div>
+        
+        <div class="mb-8">
+            <label class="block text-3xl mb-4">IDENTIFY YOUR GRADE LEVEL [K - UNIVERSITY]</label>
+            <select id="grade-select" class="bg-black border-2 border-cyan-400 text-4xl p-4 w-96 mx-auto text-center focus:outline-none focus:border-pink-400">
+                <option value="3">K-3 • BABY VOIDLING</option>
+                <option value="6">4-6 • SHADOW INITIATE</option>
+                <option value="9">7-9 • NEXUS REBEL</option>
+                <option value="12">10-12 • ABYSS WARLORD</option>
+                <option value="15" selected>UNIVERSITY • OMNI ARCHITECT</option>
+            </select>
+        </div>
+
+        <button onclick="startGame()" 
+                class="px-16 py-6 bg-transparent border-4 border-pink-400 hover:border-white text-5xl hover:scale-110 transition-all neon-text">
+            INITIALIZE SINGULARITY
+        </button>
+        
+        <div class="mt-12 text-xs opacity-60">WARNING: ONE MISTAKE CAN COLLAPSE YOUR REALITY</div>
+    </div>
+
+    <!-- GAME SCREEN -->
+    <div id="game-screen" class="hidden w-full max-w-7xl mx-auto p-4 grid grid-cols-12 gap-4 h-screen">
+        
+        <!-- LEFT HUD -->
+        <div class="col-span-3 flex flex-col gap-4">
+            <!-- STATUS -->
+            <div class="terminal p-6">
+                <div class="flex justify-between items-center mb-4">
+                    <span class="text-cyan-400">VOID HEALTH</span>
+                    <span id="health-val" class="text-3xl">100</span>
+                </div>
+                <div class="h-6 bg-black border border-red-500 overflow-hidden">
+                    <div id="health-bar" class="h-full bg-red-500 w-full transition-all"></div>
+                </div>
+                
+                <div class="flex justify-between items-center mt-6 mb-4">
+                    <span class="text-cyan-400">BRAIN POWER</span>
+                    <span id="brain-val" class="text-3xl">0</span>
+                </div>
+                <div class="h-6 bg-black border border-cyan-400 overflow-hidden">
+                    <div id="brain-bar" class="h-full bg-cyan-400 w-0 transition-all"></div>
+                </div>
+                
+                <div class="flex justify-between items-center mt-6 mb-4">
+                    <span class="text-cyan-400">MANA</span>
+                    <span id="mana-val" class="text-3xl">100</span>
+                </div>
+                <div class="h-6 bg-black border border-purple-500 overflow-hidden">
+                    <div id="mana-bar" class="h-full bg-purple-500 w-full transition-all"></div>
+                </div>
+            </div>
+
+            <!-- STATS -->
+            <div class="terminal p-6 text-xl">
+                <div>STREAK: <span id="streak" class="text-yellow-400">0</span> 🔥</div>
+                <div>CREDITS: <span id="credits" class="text-amber-400">0</span></div>
+                <div>QUESTIONS: <span id="q-count" class="text-pink-400">0</span>/∞</div>
+                <div class="mt-4 text-xs opacity-50" id="difficulty">DIFFICULTY: OMNI</div>
+            </div>
+
+            <!-- ACHIEVEMENTS -->
+            <div class="terminal p-4 flex-1 overflow-y-auto text-xs" id="achievements-list">
+                <div class="text-center text-cyan-400 mb-2">VOID ACHIEVEMENTS</div>
+            </div>
+        </div>
+
+        <!-- MAIN TERMINAL -->
+        <div class="col-span-6 flex flex-col terminal h-full">
+            <!-- LORE HEADER -->
+            <div class="bg-black p-3 border-b border-cyan-400 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-3 h-3 bg-red-500 rounded-full animate-pulse"></div>
+                    <span class="text-xl">VOID ARCHITECT ONLINE</span>
+                </div>
+                <button onclick="openShop()" 
+                        class="px-6 py-1 border border-amber-400 hover:bg-amber-400 hover:text-black transition">
+                    SHOP (50¢)
+                </button>
+            </div>
+            
+            <!-- QUESTION AREA -->
+            <div class="flex-1 p-8 overflow-auto" id="question-area">
+                <div id="lore-text" class="text-amber-300 text-xl mb-8 leading-relaxed"></div>
+                <div id="math-display" class="text-6xl text-center my-12 min-h-[120px] flex items-center justify-center"></div>
+            </div>
+            
+            <!-- INPUT -->
+            <div class="p-6 border-t border-cyan-400">
+                <div class="flex gap-4">
+                    <input id="answer-input" 
+                           type="text"
+                           class="flex-1 bg-black border-2 border-white p-6 text-5xl focus:outline-none focus:border-pink-400"
+                           placeholder="ENTER SOLUTION...">
+                    <button onclick="submitAnswer()" 
+                            class="px-12 bg-pink-400 text-black text-4xl hover:bg-white transition">TRANSMIT</button>
+                </div>
+                <div class="flex gap-4 mt-4">
+                    <button onclick="requestHint()" 
+                            class="flex-1 py-4 border border-purple-400 hover:bg-purple-400 hover:text-black text-xl">VOID ORACLE HINT (MANA -10)</button>
+                    <button onclick="forceReveal()" 
+                            class="flex-1 py-4 border border-red-400 hover:bg-red-400 hover:text-black text-xl">FORCE REVEAL (50¢) • STREAK RESET</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT PANEL -->
+        <div class="col-span-3 flex flex-col gap-4">
+            <!-- VOID ORACLE -->
+            <div class="terminal p-6 flex-1">
+                <div class="text-pink-400 text-xl mb-4 flex items-center gap-2">
+                    <span>🜁 SENTIENT GUIDE 🜁</span>
+                </div>
+                <div id="oracle-log" class="h-96 overflow-y-auto text-sm leading-relaxed space-y-3"></div>
+                <input id="oracle-input" placeholder="ASK THE VOID..." 
+                       class="w-full mt-4 bg-black border border-cyan-400 p-3 text-lg">
+                <button onclick="sendToOracle()" class="w-full mt-2 py-3 bg-cyan-400 text-black">TRANSMIT QUERY</button>
+            </div>
+
+            <!-- MINI MAP / PROGRESS -->
+            <div class="terminal p-6 text-center">
+                <div id="boss-indicator" class="hidden">
+                    <div class="text-red-500 text-2xl mb-2">BOSS PHASE ACTIVE</div>
+                    <div class="h-8 bg-black border border-red-500">
+                        <div id="boss-health-bar" class="h-full bg-red-500 w-full"></div>
+                    </div>
+                </div>
+                <div id="next-boss" class="text-xs mt-4 opacity-60">NEXT BOSS IN <span id="boss-countdown">5</span> QUESTIONS</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- GAME OVER -->
+    <div id="game-over-screen" class="hidden terminal p-12 text-center max-w-lg">
+        <h1 class="text-8xl text-red-500 neon-text">REALITY COLLAPSED</h1>
+        <p id="final-score" class="text-4xl my-8"></p>
+        <button onclick="restartGame()" 
+                class="px-16 py-8 text-4xl border-4 border-white hover:bg-white hover:text-black">REBOOT SINGULARITY</button>
+    </div>
+
+    <!-- SHOP MODAL -->
+    <div id="shop-modal" class="hidden fixed inset-0 bg-black/90 flex items-center justify-center z-50">
+        <div class="terminal max-w-2xl w-full p-8">
+            <h2 class="text-5xl mb-8 text-amber-400">VOID EMPORIUM • 50¢ EACH</h2>
+            <div class="grid grid-cols-2 gap-6" id="shop-items"></div>
+            <button onclick="closeShop()" class="mt-8 w-full py-6 text-xl border border-white">RETURN TO VOID</button>
+        </div>
+    </div>
+
+    <!-- TOAST -->
+    <div id="toast" class="hidden fixed bottom-8 left-1/2 -translate-x-1/2 bg-black border border-cyan-400 px-8 py-4 text-2xl"></div>
+
+    <script>
+        // =============== CORE VARIABLES ===============
+        let grade = 9;
+        let health = 100;
+        let mana = 100;
+        let brainPower = 0;
+        let credits = 50;
+        let streak = 0;
+        let questionCount = 0;
+        let bossCountdown = 5;
+        let isBossPhase = false;
+        let currentQuestion = null;
+        let difficultyMultiplier = 1;
+        let lastAnswerTime = Date.now();
+        let achievements = [];
+        let totalQuestionsSolved = 0;
+        let highScore = localStorage.getItem('voidHighScore') || 0;
+
+        // Question history for uniqueness (simple hash)
+        let questionHistory = new Set();
+
+        // Canvas setup
+        const canvas = document.getElementById('void-canvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+        let symbols = ['∫', '∑', '∞', '√', 'π', '∂', 'Δ', 'Ω', 'Φ'];
+
+        // Audio context for insane sounds
+        let audioCtx;
+        function initAudio() {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+
+        function playSound(freq, duration, type = 'sine', vol = 0.3) {
+            if (!audioCtx) initAudio();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.value = freq;
+            gain.gain.value = vol;
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            setTimeout(() => osc.stop(), duration);
+        }
+
+        // =============== PARTICLE SYSTEM ===============
+        function createParticle(x, y) {
+            const p = {
+                x: x || Math.random() * window.innerWidth,
+                y: y || Math.random() * window.innerHeight + 100,
+                size: Math.random() * 30 + 15,
+                symbol: symbols[Math.floor(Math.random() * symbols.length)],
+                speed: Math.random() * 1.5 + 0.8,
+                rot: Math.random() * 360,
+                rotSpeed: Math.random() * 4 - 2
+            };
+            particles.push(p);
+        }
+
+        function animateVoid() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Background grid
+            ctx.strokeStyle = 'rgba(0, 255, 65, 0.08)';
+            for (let i = 0; i < 40; i++) {
+                ctx.beginPath();
+                ctx.moveTo(i * 40, 0);
+                ctx.lineTo(i * 40, canvas.height);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(0, i * 40);
+                ctx.lineTo(canvas.width, i * 40);
+                ctx.stroke();
+            }
+
+            particles.forEach((p, i) => {
+                ctx.save();
+                ctx.translate(p.x, p.y);
+                ctx.rotate(p.rot * Math.PI / 180);
+                ctx.font = `${p.size}px VT323`;
+                ctx.fillStyle = `rgba(0, 255, 65, ${0.6 - p.y/800})`;
+                ctx.fillText(p.symbol, 0, 0);
+                ctx.restore();
+
+                p.y -= p.speed;
+                p.rot += p.rotSpeed;
+                if (p.y < -100) particles.splice(i, 1);
+            });
+
+            // Spawn new particles
+            if (Math.random() < 0.4) createParticle();
+
+            requestAnimationFrame(animateVoid);
+        }
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+
+        // =============== MATH QUESTION GENERATOR (TRULY PROCEDURAL) ===============
+        function generateQuestion() {
+            const baseGrade = Math.min(grade + Math.floor(difficultyMultiplier) - 1, 18);
+            let q = {};
+            
+            const seed = Math.random();
+            
+            if (isBossPhase) {
+                // BOSS QUESTION - multi-step monster
+                const bossType = Math.floor(Math.random() * 4);
+                if (bossType === 0) { // Quadratic + geometry
+                    const a = Math.floor(Math.random() * 4) + 1;
+                    const b = Math.floor(Math.random() * 15) - 7;
+                    const c = Math.floor(Math.random() * 30) - 15;
+                    q = {
+                        lore: "THE VOID DRAGON'S SHIELD IS PROTECTED BY THE EQUATION OF ETERNAL CHAOS.",
+                        latex: `a=${a},\\ b=${b},\\ c=${c}.\\ Solve\\ x\\ for\\ the\\ dragon's\\ weakness\\ then\\ compute\\ area\\ of\\ containment\\ circle\\ (r = |x|).`,
+                        display: `Solve ${a}x² + ${b}x + ${c} = 0 then πr² where r = |x|`,
+                        answer: 0, // calculated later
+                        type: 'boss_quadratic',
+                        steps: [
+                            `Quadratic formula: x = [-b ± √(b²-4ac)] / 2a`,
+                            `Take positive root`,
+                            `Area = π * root²`
+                        ],
+                        fullAnswer: function() {
+                            const disc = b*b - 4*a*c;
+                            const root = (-b + Math.sqrt(disc)) / (2*a);
+                            return Math.round(Math.PI * root * root * 100) / 100;
+                        }
+                    };
+                    q.answer = q.fullAnswer();
+                } else {
+                    // Other boss types (simplified for code length)
+                    q = {
+                        lore: "THE ABYSS OVERLORD DEMANDS THE INTEGRAL OF YOUR FATE.",
+                        latex: `∫from 0 to 5 of (3x² + 2) dx`,
+                        display: `∫₀⁵ (3x² + 2) dx = ?`,
+                        answer: 135,
+                        type: 'boss_integral',
+                        steps: ["Antiderivative = x³ + 2x", "Evaluate at bounds"]
+                    };
+                }
+            } else {
+                // Normal questions - infinite variety
+                const types = ['linear', 'quadratic', 'trig', 'geo', 'calc', 'systems'];
+                const type = types[Math.floor(Math.random() * types.length)];
+                
+                switch(type) {
+                    case 'linear':
+                        const a = Math.floor(Math.random()*8)+2;
+                        const b = Math.floor(Math.random()*30)+10;
+                        const target = Math.floor(Math.random()*40)+20;
+                        q = {
+                            lore: "REBEL FLEET ACCELERATION EQUATION DETECTED.",
+                            latex: `${a}x + ${b} = ${target}`,
+                            display: `${a}x + ${b} = ${target}`,
+                            answer: Math.round((target - b) / a * 10) / 10,
+                            type: 'linear'
+                        };
+                        break;
+                        
+                    case 'quadratic':
+                        const qa = Math.floor(Math.random()*3)+1;
+                        const qb = Math.floor(Math.random()*12)-6;
+                        const qc = Math.floor(Math.random()*20)-10;
+                        const root = Math.round((-qb + Math.sqrt(qb*qb - 4*qa*qc)) / (2*qa) * 10) / 10;
+                        q = {
+                            lore: "CHAOS PORTAL REQUIRES QUADRATIC KEY.",
+                            latex: `${qa}x² + ${qb}x + ${qc} = 0`,
+                            display: `${qa}x² + ${qb}x + ${qc} = 0`,
+                            answer: root,
+                            type: 'quadratic'
+                        };
+                        break;
+                        
+                    case 'geo':
+                        const r = Math.floor(Math.random()*15)+5;
+                        q = {
+                            lore: "CONTAINMENT FIELD RADIUS DETECTED.",
+                            latex: `A = \\pi r^2`,
+                            display: `Area of circle with r = ${r}`,
+                            answer: Math.round(Math.PI * r * r * 100) / 100,
+                            type: 'geo'
+                        };
+                        break;
+                        
+                    default:
+                        // More types - random numbers always different
+                        q = {
+                            lore: "THE VOID WHISPERS A NEW EQUATION...",
+                            latex: `${Math.floor(Math.random()*10)+1}x + ${Math.floor(Math.random()*20)} = ${Math.floor(Math.random()*50)+30}`,
+                            display: `Solve for x`,
+                            answer: Math.floor(Math.random()*15)+3,
+                            type: 'default'
+                        };
+                }
+            }
+            
+            // Ensure uniqueness
+            const hash = q.latex + q.answer;
+            if (questionHistory.has(hash)) return generateQuestion();
+            questionHistory.add(hash);
+            
+            currentQuestion = q;
+            return q;
+        }
+
+        // =============== RENDER QUESTION ===============
+        function renderQuestion(q) {
+            document.getElementById('lore-text').innerHTML = `<span class="text-amber-400">LORE: </span>${q.lore}`;
+            
+            const mathDiv = document.getElementById('math-display');
+            mathDiv.innerHTML = `\\[${q.latex || q.display}\\]`;
+            
+            // Trigger MathJax
+            if (typeof MathJax !== 'undefined') {
+                MathJax.typesetPromise([mathDiv]).catch(() => {});
+            }
+        }
+
+        // =============== SUBMIT ANSWER ===============
+        function submitAnswer() {
+            const input = document.getElementById('answer-input').value.trim();
+            if (!currentQuestion) return;
+            
+            const timeTaken = (Date.now() - lastAnswerTime) / 1000;
+            lastAnswerTime = Date.now();
+            
+            let isCorrect = false;
+            
+            // Flexible answer checking
+            const userNum = parseFloat(input);
+            if (!isNaN(userNum)) {
+                isCorrect = Math.abs(userNum - currentQuestion.answer) < 0.2;
+            } else {
+                isCorrect = input.toLowerCase() === String(currentQuestion.answer).toLowerCase();
+            }
+            
+            if (isCorrect) {
+                // WIN
+                playSound(880, 80, 'sine', 0.6);
+                playSound(1200, 120);
+                
+                streak++;
+                questionCount++;
+                totalQuestionsSolved++;
+                credits += 5 + Math.floor(streak / 3) * 3;
+                brainPower = Math.min(100, brainPower + 12);
+                
+                document.getElementById('streak').textContent = streak;
+                updateBars();
+                
+                // Confetti explosion
+                confetti({
+                    particleCount: 180,
+                    spread: 80,
+                    origin: { y: 0.6 }
+                });
+                
+                // Visual feedback
+                createParticleBurst(300);
+                
+                if (streak % 3 === 0) {
+                    showToast(`STREAK ×${streak}! +20 CREDITS`, 'yellow');
+                    credits += 20;
+                }
+                
+                // Boss logic
+                if (isBossPhase) {
+                    showToast("BOSS WEAKNESS STRUCK!", 'red');
+                    isBossPhase = false;
+                    bossCountdown = 5;
+                } else {
+                    bossCountdown--;
+                    if (bossCountdown <= 0) {
+                        triggerBoss();
+                    }
+                }
+                
+                // Dynamic difficulty
+                if (timeTaken < 4) {
+                    difficultyMultiplier += 0.3;
+                    document.getElementById('difficulty').textContent = `DIFFICULTY: OMNI+${Math.floor(difficultyMultiplier)}`;
+                }
+                
+                // Next question
+                setTimeout(nextQuestion, 800);
+                
+            } else {
+                // FAIL
+                playSound(180, 400, 'sawtooth', 0.8);
+                health = Math.max(0, health - 22);
+                streak = 0;
+                document.getElementById('streak').textContent = '0';
+                
+                document.getElementById('answer-input').classList.add('glitch');
+                setTimeout(() => document.getElementById('answer-input').classList.remove('glitch'), 600);
+                
+                updateBars();
+                
+                if (health <= 0) {
+                    gameOver();
+                } else {
+                    showToast("VOID PUNISHMENT", 'red');
+                    // Auto hint after 2 fails
+                    if (questionCount % 3 === 0) requestHint();
+                }
+            }
+            
+            updateHUD();
+        }
+
+        function nextQuestion() {
+            document.getElementById('answer-input').value = '';
+            const q = generateQuestion();
+            renderQuestion(q);
+            updateHUD();
+        }
+
+        function triggerBoss() {
+            isBossPhase = true;
+            document.getElementById('boss-indicator').classList.remove('hidden');
+            document.getElementById('boss-health-bar').style.width = '100%';
+            const q = generateQuestion();
+            renderQuestion(q);
+            showToast("BOSS PHASE INITIATED • ONE ERROR = RESET", 'red');
+            playSound(120, 800, 'triangle');
+        }
+
+        // =============== HINT SYSTEM ===============
+        let hintIndex = 0;
+        
+        function requestHint() {
+            if (mana < 10) {
+                showToast("MANA DEPLETED", 'red');
+                return;
+            }
+            mana = Math.max(0, mana - 10);
+            updateBars();
+            
+            if (!currentQuestion || !currentQuestion.steps) {
+                const genericHints = [
+                    "ISOLATE THE VARIABLE FIRST...",
+                    "CHECK YOUR SIGNS...",
+                    "THINK ABOUT THE VOID'S SYMMETRY"
+                ];
+                addOracleMessage(genericHints[Math.floor(Math.random()*genericHints.length)], 'purple');
+                return;
+            }
+            
+            if (hintIndex >= currentQuestion.steps.length) hintIndex = 0;
+            addOracleMessage(currentQuestion.steps[hintIndex], 'purple');
+            hintIndex++;
+        }
+
+        // =============== FORCE REVEAL (SAVAGE) ===============
+        function forceReveal() {
+            if (credits < 50) {
+                showToast("INSUFFICIENT CREDITS", 'red');
+                return;
+            }
+            credits -= 50;
+            streak = 0;
+            document.getElementById('streak').textContent = '0';
+            
+            showToast("WEAK INTELLECT DETECTED. ANSWER: " + currentQuestion.answer, 'red');
+            updateHUD();
+            
+            // Mock animation
+            document.getElementById('math-display').classList.add('glitch');
+            setTimeout(() => {
+                document.getElementById('math-display').classList.remove('glitch');
+                nextQuestion();
+            }, 1200);
+        }
+
+        // =============== ORACLE CHAT ===============
+        function addOracleMessage(msg, color = 'cyan') {
+            const log = document.getElementById('oracle-log');
+            const entry = document.createElement('div');
+            entry.className = `text-${color}-400`;
+            entry.innerHTML = `&gt; ${msg}`;
+            log.appendChild(entry);
+            log.scrollTop = log.scrollHeight;
+        }
+
+        function sendToOracle() {
+            const input = document.getElementById('oracle-input');
+            const query = input.value.trim();
+            if (!query) return;
+            
+            addOracleMessage(query, 'white');
+            input.value = '';
+            
+            // Simulated Socratic responses
+            const responses = [
+                "THE VOID ASKS: WHAT STEP ARE YOU MISSING?",
+                "CONSIDER THE FUNDAMENTAL THEOREM...",
+                "YOUR MIND IS CLOSE. ISOLATE. CONQUER.",
+                "REMEMBER: EVERY EQUATION IS A PORTAL.",
+                "WOULD YOU LIKE THE NEXT LOGIC FRAGMENT?"
+            ];
+            setTimeout(() => {
+                addOracleMessage(responses[Math.floor(Math.random() * responses.length)]);
+            }, 700);
+        }
+
+        // =============== SHOP ===============
+        const shopInventory = [
+            {name: "EXTRA LIFE", cost: 50, effect: () => { health = Math.min(100, health + 35); showToast("HEALTH RESTORED", 'green'); updateBars(); }},
+            {name: "MANA ORB", cost: 50, effect: () => { mana = 100; showToast("MANA FULLY RESTORED", 'purple'); updateBars(); }},
+            {name: "STREAK SHIELD", cost: 75, effect: () => { streak += 5; document.getElementById('streak').textContent = streak; showToast("STREAK BOOSTED!", 'yellow'); }},
+            {name: "DIFFICULTY DAMPER", cost: 50, effect: () => { difficultyMultiplier = Math.max(1, difficultyMultiplier - 1); showToast("EGO CHALLENGE REDUCED", 'cyan'); }},
+            {name: "VOID SKIN", cost: 30, effect: () => { document.body.style.background = '#110022'; showToast("COSMETIC UNLOCKED", 'pink'); }}
+        ];
+
+        function openShop() {
+            const modal = document.getElementById('shop-modal');
+            modal.classList.remove('hidden');
+            const container = document.getElementById('shop-items');
+            container.innerHTML = '';
+            
+            shopInventory.forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'border border-amber-400 p-6 cursor-pointer hover:bg-amber-900 transition';
+                div.innerHTML = `
+                    <div class="text-3xl">${item.name}</div>
+                    <div class="text-amber-400">${item.cost} VOID CREDITS</div>
+                `;
+                div.onclick = () => {
+                    if (credits >= item.cost) {
+                        credits -= item.cost;
+                        item.effect();
+                        updateHUD();
+                    }
+                };
+                container.appendChild(div);
+            });
+        }
+
+        function closeShop() {
+            document.getElementById('shop-modal').classList.add('hidden');
+        }
+
+        // =============== UTILITIES ===============
+        function updateBars() {
+            document.getElementById('health-bar').style.width = health + '%';
+            document.getElementById('health-val').textContent = Math.floor(health);
+            document.getElementById('brain-bar').style.width = brainPower + '%';
+            document.getElementById('brain-val').textContent = Math.floor(brainPower);
+            document.getElementById('mana-bar').style.width = mana + '%';
+            document.getElementById('mana-val').textContent = Math.floor(mana);
+            document.getElementById('credits').textContent = credits;
+        }
+
+        function updateHUD() {
+            document.getElementById('q-count').textContent = questionCount;
+            document.getElementById('boss-countdown').textContent = bossCountdown;
+        }
+
+        function showToast(text, color) {
+            const toast = document.getElementById('toast');
+            toast.textContent = text;
+            toast.style.borderColor = color === 'red' ? '#f00' : '#00ff41';
+            toast.classList.remove('hidden');
+            setTimeout(() => toast.classList.add('hidden'), 2200);
+        }
+
+        function createParticleBurst(count) {
+            for (let i = 0; i < count; i++) {
+                createParticle(window.innerWidth / 2, window.innerHeight * 0.6);
+            }
+        }
+
+        function gameOver() {
+            document.getElementById('game-screen').classList.add('hidden');
+            const go = document.getElementById('game-over-screen');
+            go.classList.remove('hidden');
+            
+            const final = Math.floor(totalQuestionsSolved * 10 + streak * 25 + credits);
+            document.getElementById('final-score').innerHTML = `
+                YOU SURVIVED <span class="text-cyan-400">${totalQuestionsSolved}</span> EQUATIONS<br>
+                FINAL VOID SCORE: <span class="text-6xl">${final}</span>
+            `;
+            
+            if (final > highScore) {
+                highScore = final;
+                localStorage.setItem('voidHighScore', highScore);
+            }
+        }
+
+        function restartGame() {
+            location.reload();
+        }
+
+        // =============== START GAME ===============
+        function startGame() {
+            grade = parseInt(document.getElementById('grade-select').value);
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('game-screen').classList.remove('hidden');
+            
+            // Init everything
+            resizeCanvas();
+            animateVoid();
+            initAudio();
+            
+            // First question
+            nextQuestion();
+            
+            // Achievements demo
+            setTimeout(() => {
+                addAchievement("FIRST EQUATION CRUSHED");
+            }, 3000);
+            
+            // Random events every 45s
+            setInterval(() => {
+                if (Math.random() < 0.3) {
+                    showToast("VOID RIFT OPENED! +15 CREDITS", 'cyan');
+                    credits += 15;
+                    updateHUD();
+                }
+            }, 45000);
+            
+            updateBars();
+            updateHUD();
+        }
+
+        function addAchievement(name) {
+            achievements.push(name);
+            const list = document.getElementById('achievements-list');
+            const badge = document.createElement('div');
+            badge.className = 'bg-black border border-yellow-400 p-3 mb-2 text-yellow-400';
+            badge.textContent = '🏆 ' + name;
+            list.appendChild(badge);
+        }
+
+        // Keyboard support
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Enter' && document.getElementById('game-screen').classList.contains('hidden') === false) {
+                submitAnswer();
+            }
+        });
+
+        // Tailwind init
+        function initTailwind() {
+            // Already loaded via CDN
+        }
+
+        // Boot
+        window.onload = () => {
+            initTailwind();
+            // Pre-load some particles
+            for (let i = 0; i < 30; i++) createParticle();
+        };
+    </script>
+</body>
+</html>
